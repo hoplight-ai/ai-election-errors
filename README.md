@@ -12,7 +12,12 @@ real-world, in-the-wild instances for regulators, press and researchers.
 - **Storage:** a private Vercel Blob store connected to the project. Nothing in it is publicly
   readable. Each report is `reports/<yyyy>/<mm>/<id>.json`; attachments are
   `attachments/<report id>/<file>`. `npm run export` pulls every report into `exports/` as JSONL
-  and CSV for loading into a database or spreadsheet.
+  and CSV for loading into a database or spreadsheet. Each report carries `source`: `first_hand`, or
+  `passed_on` when a hotline, election office or voter-protection group sends what a voter told them
+  (with `passed_on_by`, `passed_on_org`, `voter_consented` and `affirm_passed_on`). On a passed-on
+  report the location columns (`net_country`, `net_region`, `net_city`) describe the group's
+  connection, not the voter's. CSV cells that start with `=`, `+`, `-` or `@` get a leading
+  apostrophe so a spreadsheet opens them as text.
 - **One list of fields:** `lib/schema.js` feeds both the form's choices and the server's checks.
   Change a field there and bump `schema_version` in `api/report.js`.
 - **Privacy:** reporters choose anonymous (the default) or contact. Anonymous keeps no contact

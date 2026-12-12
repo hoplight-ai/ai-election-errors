@@ -100,3 +100,41 @@ test('non-object input does not throw', () => {
   assert.doesNotThrow(() => validateReport(null));
   assert.doesNotThrow(() => validateReport('x'));
 });
+
+const passedOn = { ...good, affirm_real: false, source: 'passed_on', passed_on_by: 'hotline', voter_consented: true, affirm_passed_on: true };
+
+test('the group name keeps no email address or phone number', () => {
+  const cases = [
+    ['County Voter Help Line', 'County Voter Help Line'],
+    ['County Help Line, pat@example.org', 'County Help Line'],
+    ['Help line (555) 123-4567', 'Help line'],
+    ['Votes Now +1 555.123.4567 / help@votes.example', 'Votes Now'],
+    ['Call 5551234567', 'Call'],
+    ['SEIU Local 1199', 'SEIU Local 1199'],
+    ['866-OUR-VOTE', '866-OUR-VOTE'],
+    ['@CountyVotes on social', 'on social'],
+    ['555-123-4567', ''],
+  ];
+  for (const [typed, kept] of cases) {
+    const { report } = validateReport({ ...passedOn, passed_on_org: typed });
+    assert.equal(report.passed_on_org, kept, typed);
+  }
+});
+
+test('a phone number cannot slip past the length cut', () => {
+  const { report } = validateReport({ ...passedOn, passed_on_org: 'x'.repeat(150) + ' 555-123-4567' });
+  assert.ok(!/\d/.test(report.passed_on_org));
+});
+
+test('on a passed-on report, the error messages speak of the voter, not you', () => {
+  const { errors } = validateReport({ ...passedOn, prompt: '', response: '', surface: '' });
+  assert.ok(errors.includes('Add a screenshot, or paste what the voter asked.'));
+  assert.ok(errors.includes('Pick where the voter was using it.'));
+  assert.ok(!errors.some((e) => /\byou\b/i.test(e)), errors.join(' | '));
+});
+
+test('a first-hand report keeps its own wording', () => {
+  const { errors } = validateReport({ ...good, prompt: '', response: '', surface: '' });
+  assert.ok(errors.includes('Add a screenshot, or paste what you asked.'));
+  assert.ok(errors.includes('Pick where you were using it.'));
+});
