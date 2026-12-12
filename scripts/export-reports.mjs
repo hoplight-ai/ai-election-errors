@@ -28,6 +28,9 @@ const cols = [
   'net_country', 'net_region', 'net_city', 'reproduced', 'acted_on_it', 'prompt', 'response',
   'sources_cited', 'what_was_wrong', 'correct_info', 'share_link', 'attachment_count',
   'evidence_level', 'reporting_mode', 'has_contact', 'ok_to_follow_up', 'ok_to_publish', 'reporter_hash',
+  // Reports passed on by a hotline or election office (schema 3). For these, the network location is the
+  // group's connection, not the voter's.
+  'source', 'passed_on_by', 'passed_on_org', 'voter_consented',
 ];
 const cell = (v) => {
   const s = v == null ? '' : Array.isArray(v) ? v.join('; ') : String(v);
@@ -38,6 +41,7 @@ const csv = [cols.join(',')].concat(rows.map((r) => cols.map((c) => cell(
     : c === 'net_region' ? r.network_location?.region
     : c === 'net_city' ? r.network_location?.city
     : c === 'attachment_count' ? (r.attachments || []).length
+    : c === 'source' ? (r.source || 'first_hand') // reports before schema 3 were all first-hand
     : r[c],
 )).join(','))).join('\n') + '\n';
 writeFileSync(`exports/reports-${stamp}.csv`, csv);

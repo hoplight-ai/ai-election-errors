@@ -71,6 +71,14 @@ test('a passed-on report names who is passing it on, from the list only', () => 
   for (const k of Object.keys(PASSED_ON_BY)) assert.deepEqual(validateReport({ ...passedOn, passed_on_by: k }).errors, []);
 });
 
+test('who is passing it on must be one string from the list, never an array or object', () => {
+  for (const bad of [['hotline'], { hotline: 1 }, 1]) {
+    const { report, fieldErrors } = validateReport({ ...passedOn, passed_on_by: bad });
+    assert.equal(report.passed_on_by, '');
+    assert.deepEqual(Object.keys(fieldErrors), ['passed_on_by']);
+  }
+});
+
 test('the organization name is optional', () => {
   const { report, errors } = validateReport({ ...passedOn, passed_on_org: '' });
   assert.deepEqual(errors, []);
