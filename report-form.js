@@ -1,7 +1,7 @@
 // Runs the report form: one step at a time, checks each step before moving on, keeps a draft
 // if the tab reloads, cleans and uploads attachments straight to private storage, and sends.
 import {
-  ISSUE_TYPES, ISSUE_HINTS, PRODUCTS, SURFACES, DEVICES, US_STATES, STATE_NAMES, validateReport,
+  ISSUE_TYPES, ISSUE_HINTS, PRODUCTS, SURFACES, DEVICES, US_STATES, STATE_NAMES, PASSED_ON_BY, validateReport,
 } from '/ai-election-errors/lib/schema.js';
 import { upload } from '/ai-election-errors/vendor/blob-client.js';
 
@@ -23,6 +23,7 @@ const fill = (sel, items) => { for (const [v, t] of items) sel.add(new Option(t,
 fill($('product'), PRODUCTS.map((p) => [p, p]));
 fill($('surface'), Object.entries(SURFACES));
 fill($('device'), DEVICES.map((d) => [d, d]));
+fill($('passed_on_by'), Object.entries(PASSED_ON_BY));
 for (const id of ['election_state', 'reporter_state']) fill($(id), US_STATES.map((s) => [s, STATE_NAMES[s] || s]));
 for (const seg of document.querySelectorAll('.seg')) {
   const n = seg.dataset.name;
@@ -34,6 +35,22 @@ $('product').addEventListener('change', () => { $('product-other-wrap').hidden =
 const mode = () => form.querySelector('input[name="reporting_mode"]:checked')?.value || 'anonymous';
 const syncMode = () => { $('contact-fields').hidden = mode() !== 'contact'; };
 for (const r of form.querySelectorAll('input[name="reporting_mode"]')) r.addEventListener('change', syncMode);
+// First-hand or passed on: the page swaps its "you" lines for "the voter" lines and its closing tick.
+const source = () => form.querySelector('input[name="source"]:checked')?.value || 'first_hand';
+const syncSource = () => {
+  form.dataset.source = source();
+  for (const f of ['passed_on_by', 'affirm_real', 'voter_consented', 'affirm_passed_on']) clearError(f);
+};
+for (const r of form.querySelectorAll('input[name="source"]')) r.addEventListener('change', syncSource);
+$('pass-on-link').addEventListener('click', (e) => {
+  e.preventDefault();
+  const passedOn = form.querySelector('input[name="source"][value="passed_on"]');
+  passedOn.checked = true;
+  syncSource();
+  if (!form.hidden) show(0);
+  $('source-choice').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  passedOn.focus({ preventScroll: true });
+});
 
 // ---------- Draft: survives a reload or an app switch ----------
 let draft = {};
@@ -52,6 +69,7 @@ function restore() {
     }
   }
   syncMode();
+  syncSource();
   $('product-other-wrap').hidden = $('product').value !== 'Other';
 }
 
@@ -63,8 +81,8 @@ function collect() {
     if (el.name && el.name !== 'website') fields[el.name] = el.value;
   }
   fields.issue_types = fd.getAll('issue_types');
-  for (const n of ['web_search_on', 'paid_plan', 'reproduced', 'acted_on_it', 'reporting_mode']) fields[n] = radio(n);
-  for (const id of ['ok_to_follow_up', 'ok_to_refer', 'ok_to_publish', 'affirm_real']) fields[id] = $(id).checked;
+  for (const n of ['web_search_on', 'paid_plan', 'reproduced', 'acted_on_it', 'reporting_mode', 'source']) fields[n] = radio(n);
+  for (const id of ['ok_to_follow_up', 'ok_to_refer', 'ok_to_publish', 'affirm_real', 'voter_consented', 'affirm_passed_on']) fields[id] = $(id).checked;
   return fields;
 }
 
@@ -194,10 +212,10 @@ function render() {
 
 // ---------- Steps and checks ----------
 const STEP_FIELDS = [
-  ['prompt', 'response'],
+  ['passed_on_by', 'prompt', 'response'],
   ['issue_types'],
   ['product', 'occurred_on', 'surface'],
-  ['contact_email', 'affirm_real'],
+  ['contact_email', 'affirm_real', 'voter_consented', 'affirm_passed_on'],
 ];
 
 function payload() {
@@ -243,6 +261,7 @@ function checkStep(i) {
 function show(i) {
   step = i;
   steps.forEach((s, n) => { s.hidden = n !== i; });
+  $('source-choice').hidden = i !== 0;
   document.querySelectorAll('.progress span').forEach((s, n) => s.classList.toggle('done', n <= i));
   $('progress-label').textContent = `Step ${i + 1} of ${steps.length}`;
   $('back').hidden = i === 0;

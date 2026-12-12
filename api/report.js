@@ -37,7 +37,7 @@ export async function POST(request) {
   const salt = (process.env.REPORTER_HASH_SALT || 'unsalted') + (anonymous ? now.toISOString().slice(0, 10) : '');
   report.reporter_hash = ip ? createHash('sha256').update(salt + ip).digest('hex').slice(0, 16) : null;
   report.user_agent = anonymous ? null : (h.get('user-agent') || '').slice(0, 300);
-  report.schema_version = 2;
+  report.schema_version = 3; // 3: source (first_hand | passed_on) and the passed-on fields
 
   const yyyy = now.getUTCFullYear();
   const mm = String(now.getUTCMonth() + 1).padStart(2, '0');
