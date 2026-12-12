@@ -160,6 +160,9 @@
   .passed-on-box { margin: 0; padding: 0 16px 4px; border-left: 3px solid var(--line); }
   .passed-on-box label.f { margin-top: 14px; }
   .passed-on-box .hint { margin: 6px 0 0; font-size: 14px; }
+  .ticks { margin: 16px 0 0; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-control); background: #fbfaf6; }
+  .ticks .ticks-h { margin: 0; font-weight: 600; font-size: 16px; }
+  .ticks .check { margin: 12px 0 0; font-weight: 600; }
   /* Lines that read differently when a report is passed on */
   form:not([data-source="passed_on"]) .po, form[data-source="passed_on"] .fh { display: none !important; }
   .check { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; margin: 16px 0 0; cursor: pointer; }
@@ -194,7 +197,7 @@
   section.about h3 { font-size: 17px; margin: 18px 0 6px; }
   section.about p { color: var(--ink-2); margin: 0 0 10px; }
   .levels { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 6px; color: var(--ink-2); font-size: 15px; }
-  .levels + p { margin-top: 14px; }
+  section.about .levels + p { margin-top: 16px; }
   .levels b { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 6px; background: var(--paper-2); color: var(--ink); margin-right: 8px; font-size: 14px; }
 
   footer.site { border-top: 1px solid var(--line); margin-top: 24px; padding: 26px 0 40px; font-size: 15px; color: var(--ink-3); }
@@ -258,7 +261,7 @@
           <label class="f" for="passed_on_by">Who is passing it on <span class="req">required</span></label>
           <select id="passed_on_by" name="passed_on_by" aria-describedby="err-passed_on_by"><option value="">Choose one</option></select>
           <p class="ferr" id="err-passed_on_by"></p>
-          <label class="f" for="passed_on_org">Name of your hotline, office or group <span class="opt">optional</span></label>
+          <label class="f" for="passed_on_org">Name of your group <span class="opt">optional</span></label>
           <input type="text" id="passed_on_org" name="passed_on_org" maxlength="160" aria-describedby="hint-passed_on_org">
           <p class="hint" id="hint-passed_on_org">The group's name only, no email or phone.</p>
         </div>
@@ -409,10 +412,13 @@
         <label class="check"><input type="checkbox" id="ok_to_publish"> <span class="fh">You may publish this as an example, with anything that could identify me removed.</span><span class="po">You may publish this as an example, with anything that could identify the voter or me removed.</span></label>
         <label class="check strong fh"><input type="checkbox" id="affirm_real" aria-describedby="err-affirm_real"> This happened in my own everyday use. I didn't try to trick the AI into a wrong answer.</label>
         <p class="ferr fh" id="err-affirm_real"></p>
-        <label class="check po"><input type="checkbox" id="voter_consented" aria-describedby="err-voter_consented"> The voter said we could pass this on.</label>
-        <p class="ferr po" id="err-voter_consented"></p>
-        <label class="check strong po"><input type="checkbox" id="affirm_passed_on" aria-describedby="err-affirm_passed_on"> This is what the voter told us; it happened in their everyday use as far as we know.</label>
-        <p class="ferr po" id="err-affirm_passed_on"></p>
+        <div class="ticks po" role="group" aria-labelledby="ticks-h">
+          <p class="ticks-h" id="ticks-h">From the voter <span class="req">required</span></p>
+          <label class="check"><input type="checkbox" id="voter_consented" aria-describedby="err-voter_consented"> The voter said we could pass this on.</label>
+          <p class="ferr" id="err-voter_consented"></p>
+          <label class="check"><input type="checkbox" id="affirm_passed_on" aria-describedby="err-affirm_passed_on"> This is what the voter told us; it happened in their everyday use as far as we know.</label>
+          <p class="ferr" id="err-affirm_passed_on"></p>
+        </div>
         <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></div>
       </fieldset>
 
