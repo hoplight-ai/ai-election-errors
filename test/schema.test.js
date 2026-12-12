@@ -114,6 +114,10 @@ test('the group name keeps no email address or phone number', () => {
     ['866-OUR-VOTE', '866-OUR-VOTE'],
     ['@CountyVotes on social', 'on social'],
     ['555-123-4567', ''],
+    ['Help line 555–123–4567', 'Help line'],
+    ['Help line 555‑123‑4567', 'Help line'],
+    ['Help line ５５５１２３４５６７', 'Help line'],
+    ['Help line, pat @ example.org', 'Help line'],
   ];
   for (const [typed, kept] of cases) {
     const { report } = validateReport({ ...passedOn, passed_on_org: typed });
