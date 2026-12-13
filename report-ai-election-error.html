@@ -3,20 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Report the Bot to AI Election Errors</title>
-<meta name="description" content="Report AI election misinformation. Did a chatbot or AI search give you wrong election information? Tell us, and help build a shared record.">
+<title>Report AI Election Misinformation | AI Election Errors</title>
+<meta name="description" content="Did a chatbot or AI search give you wrong election information? Report it. Your report joins a shared record for reporters, researchers, election officials and rule makers.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Report the Bot to AI Election Errors">
-<meta property="og:description" content="Report AI election misinformation. Did a chatbot or AI search give you wrong election information? Tell us, and help build a shared record.">
+<meta property="og:description" content="Did a chatbot or AI search give you wrong election information? Report it. Your report joins a shared record for reporters, researchers, election officials and rule makers.">
 <meta property="og:image" content="https://hoplight.ai/ai-election-errors/og-ai-election-errors-report-the-bot-1200x630.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Did an AI give you wrong election information? Report it.">
 <meta property="og:url" content="https://hoplight.ai/ai-election-errors">
 <link rel="canonical" href="https://hoplight.ai/ai-election-errors">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","url":"https://hoplight.ai/ai-election-errors","name":"Report AI Election Misinformation | AI Election Errors","description":"Did a chatbot or AI search give you wrong election information? Report it. Your report joins a shared record for reporters, researchers, election officials and rule makers.","inLanguage":"en","isAccessibleForFree":true,"about":{"@type":"Organization","name":"AI Election Errors","url":"https://hoplight.ai/ai-election-errors","description":"Independent and nonpartisan. Not affiliated with any party, candidate, campaign, government agency or AI company.","email":"whit@hoplight.ai","parentOrganization":{"@type":"Organization","name":"Hoplight","url":"https://hoplight.ai"}}}</script>
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Report the Bot to AI Election Errors">
-<meta name="twitter:description" content="Report AI election misinformation. Did a chatbot or AI search give you wrong election information? Tell us, and help build a shared record.">
+<meta name="twitter:description" content="Did a chatbot or AI search give you wrong election information? Report it. Your report joins a shared record for reporters, researchers, election officials and rule makers.">
 <meta name="twitter:image" content="https://hoplight.ai/ai-election-errors/og-ai-election-errors-report-the-bot-1200x630.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AI Election Errors">
@@ -76,6 +77,8 @@
   .cta { display: inline-flex; align-items: center; gap: 10px; background: var(--ink); color: #fff; text-decoration: none; font-weight: 700; border-radius: var(--r-control); padding: 13px 22px; min-height: 48px; }
   .cta:hover { background: #2b2f38; }
   .meta-line { margin: 14px 0 0; font-size: 15px; color: var(--ink-3); }
+  .pass-on { margin: 16px 0 0; padding-left: 12px; border-left: 3px solid var(--ink); font-size: 15px; color: var(--ink-2); max-width: 34em; }
+  .pass-on a { color: var(--ink); font-weight: 600; }
 
   /* The example: one wrong answer, marked up by a reader */
   .example { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 20px 20px 22px; box-shadow: 0 1px 0 rgba(0,0,0,.03), 0 12px 32px -18px rgba(22,24,29,.25); }
@@ -149,6 +152,19 @@
   .mode strong { display: block; color: var(--ink); font-size: 16px; margin-bottom: 2px; }
   .mode input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--ink); flex: none; }
   .contact-box { margin: 4px 0 0; padding: 4px 16px 16px; border-left: 3px solid var(--line); }
+  /* Who saw the wrong answer: first-hand, or passed on by a hotline or election office */
+  fieldset.source { border: 1px solid var(--line); border-radius: var(--r-card); margin: 0 0 16px; padding: 20px 22px 22px; background: var(--card); min-width: 0; display: grid; gap: 10px; }
+  fieldset.source legend { float: left; width: 100%; padding: 0; margin: 0 0 4px; font-weight: 700; font-size: 17px; }
+  fieldset.source legend + * { clear: both; }
+  fieldset.source[hidden] { display: none; }
+  .passed-on-box { margin: 0; padding: 0 16px 4px; border-left: 3px solid var(--line); }
+  .passed-on-box label.f { margin-top: 14px; }
+  .passed-on-box .hint { margin: 6px 0 0; font-size: 14px; }
+  .ticks { margin: 16px 0 0; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-control); background: #fbfaf6; }
+  .ticks .ticks-h { margin: 0; font-weight: 600; font-size: 16px; }
+  .ticks .check { margin: 12px 0 0; font-weight: 600; }
+  /* Lines that read differently when a report is passed on */
+  form:not([data-source="passed_on"]) .po, form[data-source="passed_on"] .fh { display: none !important; }
   .check { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; margin: 16px 0 0; cursor: pointer; }
   .check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--ink); flex: none; }
   .check.strong { font-weight: 600; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-control); background: #fbfaf6; }
@@ -169,6 +185,11 @@
   .thanks .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
   .thanks .actions .btn { display: inline-flex; align-items: center; text-decoration: none; }
 
+  /* For reporters, researchers and election officials */
+  section.for-press { border-top: 1px solid var(--line); margin-top: 40px; padding: 44px 0 36px; }
+  section.for-press h2 { font-family: var(--serif); font-size: 30px; line-height: 1.2; margin: 0 0 14px; }
+  section.for-press p { color: var(--ink-2); margin: 0; max-width: 40em; }
+
   /* About */
   section.about { border-top: 1px solid var(--line); padding: 44px 0 20px; }
   .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 48px; }
@@ -176,6 +197,7 @@
   section.about h3 { font-size: 17px; margin: 18px 0 6px; }
   section.about p { color: var(--ink-2); margin: 0 0 10px; }
   .levels { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 6px; color: var(--ink-2); font-size: 15px; }
+  section.about .levels + p { margin-top: 16px; }
   .levels b { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 6px; background: var(--paper-2); color: var(--ink); margin-right: 8px; font-size: 14px; }
 
   footer.site { border-top: 1px solid var(--line); margin-top: 24px; padding: 26px 0 40px; font-size: 15px; color: var(--ink-3); }
@@ -190,6 +212,7 @@
   @media (max-width: 560px) {
     .row { grid-template-columns: 1fr; }
     fieldset.step { padding: 20px 16px 22px; }
+    fieldset.source { padding: 18px 16px 20px; }
     .masthead nav a { margin-left: 12px; font-size: 14px; }
     .masthead nav a.hide-sm { display: none; }
     .lede { font-size: 18px; }
@@ -214,6 +237,7 @@
       <p class="lede">AI chatbots and search tools answer election questions every day. Sometimes they get it wrong, not because anyone meant to mislead, but because of how these tools work. Tell us what happened. Your report helps build a shared record of what AI actually tells voters.</p>
       <a class="cta" href="#report">Report a wrong answer</a>
       <p class="meta-line">Takes about 3 minutes. You can stay anonymous.</p>
+      <p class="pass-on">Run a hotline or an election office? <a href="#source-choice" id="pass-on-link">Pass on what voters tell you.</a></p>
     </div>
     <figure class="example" aria-label="An illustration of the kind of wrong answer to report">
       <p class="tag">What a report looks like</p>
@@ -226,20 +250,36 @@
   <div class="narrow">
     <p class="help"><strong>Need the right answer now?</strong> Check <a href="https://www.vote.gov/" rel="noopener">vote.gov</a> or your local elections office. This site collects reports. It is not an official election resource.</p>
 
-    <form id="report" novalidate aria-describedby="progress-label">
+    <form id="report" novalidate aria-describedby="progress-label" data-source="first_hand">
+      <fieldset class="source" id="source-choice">
+        <legend>Who saw the wrong answer?</legend>
+        <label class="mode"><input type="radio" name="source" value="first_hand" checked>
+          <span><strong>I did</strong>I asked the AI myself.</span></label>
+        <label class="mode"><input type="radio" name="source" value="passed_on">
+          <span><strong>A voter I'm helping</strong>A voter told my hotline or election office what an AI said.</span></label>
+        <div class="passed-on-box po" id="passed-on-fields">
+          <label class="f" for="passed_on_by">Who is passing it on <span class="req">required</span></label>
+          <select id="passed_on_by" name="passed_on_by" aria-describedby="err-passed_on_by"><option value="">Choose one</option></select>
+          <p class="ferr" id="err-passed_on_by"></p>
+          <label class="f" for="passed_on_org">Name of your group <span class="opt">optional</span></label>
+          <input type="text" id="passed_on_org" name="passed_on_org" maxlength="160" aria-describedby="hint-passed_on_org">
+          <p class="hint" id="hint-passed_on_org">The group's name only, no email or phone.</p>
+        </div>
+      </fieldset>
+
       <div class="progress" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
       <p class="progress-label" id="progress-label" aria-live="polite">Step 1 of 4</p>
 
       <fieldset class="step" data-step="1">
         <legend class="title">Show us what it said</legend>
-        <p class="hint">A screenshot is enough on its own. Crop out your name, photo or other chats first. We strip hidden location data from photos before they upload.</p>
+        <p class="hint"><span class="fh">A screenshot is enough on its own. Crop out your name, photo or other chats first. We strip hidden location data from photos before they upload.</span><span class="po">A screenshot from the voter is enough. Crop out their name, photo or other chats first. We strip hidden location data from photos before they upload.</span></p>
         <label class="drop" id="drop" for="files">
           <input type="file" id="files" multiple accept="image/*,application/pdf,video/mp4,video/quicktime,video/webm,text/plain">
           <strong>Add screenshots</strong>
           <span>Tap to choose, drop files here, or paste. A screen recording or PDF works too.</span>
         </label>
         <ul class="files" id="file-list" aria-live="polite"></ul>
-        <label class="f" for="prompt">What you asked <span class="opt">skip if your screenshot shows it</span></label>
+        <label class="f" for="prompt"><span class="fh">What you asked</span><span class="po">What the voter asked</span> <span class="opt">skip if your screenshot shows it</span></label>
         <textarea id="prompt" name="prompt" maxlength="20000" aria-describedby="err-prompt"></textarea>
         <p class="ferr" id="err-prompt"></p>
         <label class="f" for="response">What it answered <span class="opt">skip if your screenshot shows it</span></label>
@@ -300,7 +340,7 @@
           <label class="f" for="product_other">Name of the AI</label>
           <input type="text" id="product_other" name="product_other" maxlength="120">
         </div>
-        <label class="f" for="surface">Where were you using it? <span class="req">required</span></label>
+        <label class="f" for="surface"><span class="fh">Where were you using it?</span><span class="po">Where was the voter using it?</span> <span class="req">required</span></label>
         <select id="surface" name="surface" aria-describedby="err-surface"><option value="">Choose one</option></select>
         <p class="ferr" id="err-surface"></p>
         <span class="q" id="q-web">Was it searching the web when it answered? <span class="opt">optional</span></span>
@@ -317,13 +357,13 @@
               <select id="device" name="device"><option value="">Choose one</option></select>
             </div>
             <div>
-              <label class="f" for="language">Language you used <span class="opt">optional</span></label>
+              <label class="f" for="language"><span class="fh">Language you used</span><span class="po">Language the voter used</span> <span class="opt">optional</span></label>
               <input type="text" id="language" name="language" placeholder="For example: English, Spanish" maxlength="60">
             </div>
           </div>
           <label class="f" for="occurred_time">Rough time of day <span class="opt">optional</span></label>
           <input type="time" id="occurred_time" name="occurred_time">
-          <span class="q" id="q-paid">Were you on a paid plan? <span class="opt">optional</span></span>
+          <span class="q" id="q-paid"><span class="fh">Were you on a paid plan?</span><span class="po">Was the voter on a paid plan?</span> <span class="opt">optional</span></span>
           <div class="seg" role="radiogroup" aria-labelledby="q-paid" data-name="paid_plan"></div>
         </details>
       </fieldset>
@@ -363,15 +403,22 @@
           <label class="check"><input type="checkbox" id="ok_to_follow_up" checked> You may contact me to check details or ask for the original.</label>
           <label class="check"><input type="checkbox" id="ok_to_refer"> I'm open to talking with a reporter or researcher. Ask me first, every time. Never share my details without my OK.</label>
         </div>
-        <label class="f" for="reporter_state">Which state were you in when you asked? <span class="opt">optional</span></label>
+        <label class="f" for="reporter_state"><span class="fh">Which state were you in when you asked?</span><span class="po">Which state was the voter in when they asked?</span> <span class="opt">optional</span></label>
         <select id="reporter_state" name="reporter_state"><option value="">Choose one</option></select>
-        <span class="q" id="q-repro">Did you ask again and get the same wrong answer? <span class="opt">optional</span></span>
+        <span class="q" id="q-repro"><span class="fh">Did you ask again and get the same wrong answer?</span><span class="po">Did anyone ask again and get the same wrong answer?</span> <span class="opt">optional</span></span>
         <div class="seg" role="radiogroup" aria-labelledby="q-repro" data-name="reproduced"></div>
-        <span class="q" id="q-acted">Did you act on it before finding out it was wrong? <span class="opt">optional</span></span>
+        <span class="q" id="q-acted"><span class="fh">Did you act on it before finding out it was wrong?</span><span class="po">Did the voter act on it before finding out it was wrong?</span> <span class="opt">optional</span></span>
         <div class="seg" role="radiogroup" aria-labelledby="q-acted" data-name="acted_on_it"></div>
-        <label class="check"><input type="checkbox" id="ok_to_publish"> You may publish this as an example, with anything that could identify me removed.</label>
-        <label class="check strong"><input type="checkbox" id="affirm_real" aria-describedby="err-affirm_real"> This happened in my own everyday use. I didn't try to trick the AI into a wrong answer.</label>
-        <p class="ferr" id="err-affirm_real"></p>
+        <label class="check"><input type="checkbox" id="ok_to_publish"> <span class="fh">You may publish this as an example, with anything that could identify me removed.</span><span class="po">You may publish this as an example, with anything that could identify the voter or me removed.</span></label>
+        <label class="check strong fh"><input type="checkbox" id="affirm_real" aria-describedby="err-affirm_real"> This happened in my own everyday use. I didn't try to trick the AI into a wrong answer.</label>
+        <p class="ferr fh" id="err-affirm_real"></p>
+        <div class="ticks po" role="group" aria-labelledby="ticks-h">
+          <p class="ticks-h" id="ticks-h">From the voter <span class="req">required</span></p>
+          <label class="check"><input type="checkbox" id="voter_consented" aria-describedby="err-voter_consented"> The voter said we could pass this on.</label>
+          <p class="ferr" id="err-voter_consented"></p>
+          <label class="check"><input type="checkbox" id="affirm_passed_on" aria-describedby="err-affirm_passed_on"> This is what the voter told us; it happened in their everyday use as far as we know.</label>
+          <p class="ferr" id="err-affirm_passed_on"></p>
+        </div>
         <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></div>
       </fieldset>
 
@@ -394,6 +441,11 @@
     </div>
   </div>
 
+  <section class="for-press" id="for-press" aria-labelledby="for-press-h">
+    <h2 id="for-press-h">For reporters, researchers and election officials</h2>
+    <p>Most studies test chatbots with questions researchers chose. These are reports from people using AI the ordinary way: which tool, which state, what it said, what was right, and how strong the evidence is. State and what was right are optional, and the site grades the evidence A to D from what was sent.</p>
+  </section>
+
   <section class="about" id="about">
     <div class="about-grid">
       <h2>About this project</h2>
@@ -415,6 +467,7 @@
           <li><b>C</b>A screenshot, reported anonymously</li>
           <li><b>D</b>Pasted text only</li>
         </ul>
+        <p>Hotlines and election offices can pass on what a voter told them. Those reports are graded the same way, and the record shows they were passed on.</p>
         <h3>What we keep</h3>
         <p><strong>Anonymous:</strong> what you type and upload, and the state your connection came from. We don't link your reports together.</p>
         <p><strong>With contact info:</strong> the same, plus your city and browser type, and your contact details, stored separately and seen only by our review team. We never publish, sell or share them, and we ask before connecting you with anyone.</p>
