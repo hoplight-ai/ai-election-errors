@@ -18,6 +18,9 @@ jobs:
       - name: Report checks
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm test
+      - name: Crawler count
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:crawler
       - name: Upload helper bundle is current
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |

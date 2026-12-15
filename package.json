@@ -9,6 +9,7 @@
     "build:client": "esbuild vendor-src/blob-client-entry.js --bundle --format=esm --minify --platform=browser --outfile=vendor/blob-client.js",
     "icons": "node scripts/make-icons.mjs",
     "test": "node --test test/*.test.js",
+    "test:crawler": "node scripts/crawler-test.mjs",
     "export": "node --env-file=.env.local scripts/export-reports.mjs",
     "set-salt": "bash scripts/set-hash-salt.sh",
     "check:privacy": "node --env-file=.env.local scripts/check-privacy.mjs",
