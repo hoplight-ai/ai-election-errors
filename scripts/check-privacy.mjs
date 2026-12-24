@@ -35,12 +35,14 @@ function webpHides(s) {
 // A PNG is read block by block: the letters eXIf inside the picture data are not an eXIf block.
 function pngHides(s) {
   if (!s.startsWith('\x89PNG')) return false;
-  for (let i = 8; i + 8 <= s.length;) {
+  let i = 8;
+  while (i + 8 <= s.length) {
     if (s.slice(i + 4, i + 8) === 'eXIf') return true;
     const n = s.charCodeAt(i) * 16777216 + s.charCodeAt(i + 1) * 65536 + s.charCodeAt(i + 2) * 256 + s.charCodeAt(i + 3);
     i += 12 + n;
   }
-  return false;
+  // Blocks that do not add up to the file cannot be trusted to show where each one starts: search it whole.
+  return i !== s.length && s.includes('eXIf');
 }
 const hidesData = (s) => /Exif\0\0|http:\/\/ns\.adobe\.com\/xap\/1\.0\/|XML:com\.adobe\.xmp|Raw profile type (exif|xmp|APP1)/.test(s)
   || pngHides(s) || webpHides(s);

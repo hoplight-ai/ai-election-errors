@@ -313,7 +313,7 @@ form.addEventListener('submit', async (e) => {
     const res = await fetch('/ai-election-errors/api/report', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload()),
     }).catch(() => { throw new Error('We could not reach the server. Check your connection and try again.'); });
-    const out = await res.json().catch(() => ({}));
+    const out = (await res.json().catch(() => null)) || {};
     // Only the server's own answer carries the report's id. Anything else, whatever its status, is a
     // failure, and nothing on the page changes until that is known.
     if (!res.ok || typeof out.id !== 'string') throw new Error(out.error || 'Something went wrong. Please try again.');

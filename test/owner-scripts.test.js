@@ -136,3 +136,26 @@ test('a clean PNG whose picture data happens to hold the letters eXIf passes; a 
   assert.equal(real.status, 1, real.text);
   assert.match(real.text, /hidden data/);
 });
+
+test('a read the store answers with an error is named; the export and the audit still cover the rest', () => {
+  const files = { 'reports/2026/10/a.json': b64(rec({ prompt: 'pat@example.org' })), 'reports/2026/10/down.json': { ...b64(rec()), broken: true } };
+  const ex = run('export-reports.mjs', files);
+  assert.equal(ex.status, 1, ex.text);
+  assert.match(ex.text, /INCOMPLETE[\s\S]*reports\/2026\/10\/down\.json/);
+  assert.match(jsonl(ex.out, 'reports-'), /"id":"r1"/);
+  const au = audit(files);
+  assert.equal(au.status, 1);
+  assert.match(au.text, /BREACH reports\/2026\/10\/down\.json: could not be read/);
+  assert.match(au.text, /a\.json: contains an email/);
+});
+
+test('a PNG whose blocks do not add up is searched whole, so a real eXIf block in it is still caught', () => {
+  const good = png(['IHDR', '\0'.repeat(13)], ['eXIf', 'II*\0GPS'], ['IEND', '']);
+  const huge = Buffer.from(good); huge.writeUInt32BE(0xffffffff, 8);
+  const short = Buffer.from(good); short.writeUInt32BE(12, 8);
+  for (const file of [huge, short]) {
+    const r = audit({ 'attachments/x/a.png': b64(file) });
+    assert.equal(r.status, 1, r.text);
+    assert.match(r.text, /hidden data/);
+  }
+});

@@ -263,6 +263,7 @@ test('a picture pasted on a later step, where no file list shows, is not uploade
 test('an AI name and a group name typed and then switched away from are not sent', async (t) => {
   const f = await open(t); if (!f) return;
   await f.page.check('input[name="source"][value="passed_on"]');
+  await f.page.selectOption('#passed_on_by', 'hotline');
   await f.page.fill('#passed_on_org', 'Smalltown Voter Line');
   await f.page.check('input[name="source"][value="first_hand"]');
   await f.page.fill('#prompt', 'When do I vote?');
@@ -280,6 +281,29 @@ test('an AI name and a group name typed and then switched away from are not sent
   await f.page.click('#next');
   await f.page.waitForSelector('#thanks:not([hidden])');
   assert.ok(!/BotX|Smalltown/.test(JSON.stringify(f.sent.reports[0])), JSON.stringify(f.sent.reports[0]));
+  const hidden = ['product_other', 'passed_on_by', 'passed_on_org', 'voter_consented', 'affirm_passed_on', 'ok_to_follow_up', 'ok_to_refer'];
+  assert.deepEqual(hidden.filter((k) => k in f.sent.reports[0]), []);
+});
+
+test('with scripts switched off in the browser, Continue still keeps what was typed out of the address', async (t) => {
+  if (!browser) { t.skip(noBrowser); return; }
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  await page.goto(`${origin}/ai-election-errors`);
+  await page.fill('#prompt', 'my private question');
+  await page.click('#next');
+  await page.waitForTimeout(300);
+  assert.ok(!page.url().includes('private'), page.url());
+});
+
+test('an empty answer from the server gives the form\'s own message, not the browser\'s', async (t) => {
+  const f = await open(t); if (!f) return;
+  await reportAnswers(f.page, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: 'null' }));
+  await toLastStep(f.page);
+  await f.page.click('#next');
+  await f.page.waitForFunction(() => document.querySelector('#form-error').textContent);
+  assert.equal(await f.page.textContent('#form-error'), 'Something went wrong. Please try again.');
 });
 
 test('a send that cannot reach the server says so in plain words, and the button says what it will do', async (t) => {
