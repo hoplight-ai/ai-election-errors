@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { validateReport } from '../lib/schema.js';
+import { groupNameOnly, validateReport } from '../lib/schema.js';
 
 const ID = '3f1c2b4a-5d6e-4f70-8a9b-0c1d2e3f4a5b';
 const good = {
@@ -236,4 +236,14 @@ test('a file size is a whole number of bytes above zero, or left out', () => {
   const at = (size) => validateReport({ ...good, attachments: [{ url: `https://abc.private.blob.vercel-storage.com/attachments/${ID}/a.png`, pathname: `attachments/${ID}/a.png`, size }] }).report.attachments[0].size;
   assert.equal(at(2048), 2048);
   for (const bad of ['2048', -5, 0.5, '1e999', 2 ** 60, [7], true, {}, 'big']) assert.equal(at(bad), null, JSON.stringify(bad));
+});
+
+// The audit (scripts/check-privacy.mjs) runs the filter again over stored names and calls it a breach
+// when a second pass cuts more. So the first pass has to leave nothing a second would take.
+test('the group name filter leaves nothing behind that it would cut on a second pass', () => {
+  for (const typed of ['555* [] [] *010*1234', 'Org 5550 [[]] 101234', 'Line 555 ( ) 010 [ ] 1234 ext']) {
+    const kept = groupNameOnly(typed);
+    assert.equal(groupNameOnly(kept), kept, `${JSON.stringify(typed)} was stored as ${JSON.stringify(kept)}`);
+    assert.ok((kept.match(/\d/g) || []).length < 7, `${JSON.stringify(kept)} still holds a number`);
+  }
 });
