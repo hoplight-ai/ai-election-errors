@@ -231,3 +231,9 @@ test('the files the browser loads use no lookbehind', () => {
     assert.ok(!/\(\?<[!=]/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')), f);
   }
 });
+
+test('a file size is a whole number of bytes above zero, or left out', () => {
+  const at = (size) => validateReport({ ...good, attachments: [{ url: `https://abc.private.blob.vercel-storage.com/attachments/${ID}/a.png`, pathname: `attachments/${ID}/a.png`, size }] }).report.attachments[0].size;
+  assert.equal(at(2048), 2048);
+  for (const bad of ['2048', -5, 0.5, '1e999', 2 ** 60, [7], true, {}, 'big']) assert.equal(at(bad), null, JSON.stringify(bad));
+});
