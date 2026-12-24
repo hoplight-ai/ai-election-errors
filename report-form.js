@@ -176,7 +176,7 @@ async function send(entry) {
     if (!file) { entry.status = 'unreadable'; return; }
     if (file.type.startsWith('image/')) entry.preview = URL.createObjectURL(file);
     entry.name = file.name; entry.type = type || file.type; entry.size = file.size;
-    entry.blob = await upload(`attachments/${draftId}/file.${EXT[entry.type]}`, file, {
+    entry.blob = await upload(`attachments/${draftId}/file-${crypto.randomUUID()}.${EXT[entry.type]}`, file, {
       access: 'private', handleUploadUrl: '/ai-election-errors/api/upload', contentType: entry.type, abortSignal: entry.stop.signal,
     });
     entry.status = 'done';

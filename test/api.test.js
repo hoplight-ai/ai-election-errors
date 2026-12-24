@@ -198,3 +198,52 @@ test('the upload function only issues tokens for attachment paths', async () => 
   assert.equal((await ask(`attachments/${uuid()}/a.png`)).status, 200);
   assert.equal((await ask('contacts/a.json')).status, 400);
 });
+
+const askUpload = async (ip = '203.0.113.7', path = `attachments/${uuid()}/file-${uuid()}.png`) => {
+  const res = await upload(new Request('https://form.test/api', {
+    method: 'POST', headers: { 'x-forwarded-for': ip },
+    body: JSON.stringify({ type: 'blob.generate-client-token', payload: { pathname: path, clientPayload: null, multipart: false } }),
+  }));
+  return { status: res.status, body: await res.json() };
+};
+const counts = () => [...store.files.keys()].filter((p) => p.startsWith('limits/'));
+
+test('one connection can upload 200 files a day, and no more; others are not affected', { timeout: 60000 }, async () => {
+  for (let i = 0; i < 200; i += 1) assert.equal((await askUpload()).status, 200, `file ${i + 1}`);
+  assert.equal((await askUpload()).status, 429);
+  assert.equal(counts().length, 200, 'a refused upload stores nothing');
+  assert.equal((await askUpload('198.51.100.9')).status, 200);
+  assert.equal((await post({ ...base, draft_id: uuid() })).status, 200, 'reports still go through');
+});
+
+test('many uploads asked for at once cannot pass the limit together', { timeout: 60000 }, async () => {
+  for (let i = 0; i < 190; i += 1) await askUpload();
+  const all = await Promise.all(Array.from({ length: 40 }, () => askUpload()));
+  assert.ok(all.filter((r) => r.status === 200).length <= 10);
+});
+
+test('the upload count keeps no address, cannot be matched to a report, and is cleared the next day', async () => {
+  store.files.set('limits/2026-10-01/abc/x', '1');
+  await askUpload();
+  assert.equal(counts().length, 1);
+  assert.ok(!counts()[0].startsWith('limits/2026-10-01/'));
+  assert.ok(!counts()[0].includes('203.0.113.7'));
+  const id = uuid();
+  await post({ ...base, draft_id: id });
+  assert.ok(!counts()[0].includes(reports(id)[0].reporter_hash));
+});
+
+test('with no salt set, the upload count is still kept and still holds no address', async () => {
+  delete process.env.REPORTER_HASH_SALT;
+  await askUpload('203.0.113.7');
+  assert.equal(counts().length, 1);
+  assert.ok(!counts()[0].includes('203.0.113.7'));
+});
+
+test('one upload permission is good for one file', async () => {
+  const { body } = await askUpload();
+  const signed = Buffer.from(body.clientToken.split('_')[4], 'base64').toString().split('.')[1];
+  const granted = JSON.parse(Buffer.from(signed, 'base64').toString());
+  assert.equal(granted.addRandomSuffix, false);
+  assert.equal(granted.allowOverwrite, false);
+});
