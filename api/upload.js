@@ -16,6 +16,10 @@ export async function POST(request) {
   } catch {
     return Response.json({ error: 'Bad request' }, { status: 400 });
   }
+  // A list holding one good path reads as that path to the pattern below: only text is a path.
+  if (body?.type === 'blob.generate-client-token' && typeof body.payload?.pathname !== 'string') {
+    return Response.json({ error: 'Bad request' }, { status: 400 });
+  }
   try {
     const result = await handleUpload({
       body,

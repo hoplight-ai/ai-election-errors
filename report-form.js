@@ -119,7 +119,8 @@ drop.addEventListener('dragleave', () => drop.classList.remove('over'));
 drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); });
 document.addEventListener('paste', (e) => {
   const files = [...(e.clipboardData?.files || [])];
-  if (!files.length || submitted) return;
+  // The file list shows on the first step only: a picture pasted later would go out unseen.
+  if (!files.length || submitted || step !== 0) return;
   // Text copied from a spreadsheet or document can carry a picture of itself: keep the text.
   // (A copied file brings only its own name as text, and is added.)
   const text = e.clipboardData.getData('text/plain').trim();
@@ -233,7 +234,9 @@ const STEP_FIELDS = [
 function payload() {
   const fields = collect();
   // Typed, then switched to anonymous: these stay in the browser.
-  if (mode() !== 'contact') for (const n of ['contact_email', 'contact_phone', 'contact_name', 'reporter_zip']) delete fields[n];
+  if (mode() !== 'contact') for (const n of ['contact_email', 'contact_phone', 'contact_name', 'reporter_zip', 'ok_to_follow_up', 'ok_to_refer']) delete fields[n];
+  if (source() !== 'passed_on') for (const n of ['passed_on_by', 'passed_on_org', 'voter_consented', 'affirm_passed_on']) delete fields[n];
+  if (fields.product !== 'Other') delete fields.product_other;
   return {
     ...fields,
     draft_id: draftId,
@@ -309,9 +312,11 @@ form.addEventListener('submit', async (e) => {
   try {
     const res = await fetch('/ai-election-errors/api/report', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload()),
-    });
-    const out = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(out.error || 'Something went wrong. Please try again.');
+    }).catch(() => { throw new Error('We could not reach the server. Check your connection and try again.'); });
+    const out = (await res.json().catch(() => null)) || {};
+    // Only the server's own answer carries the report's id. Anything else, whatever its status, is a
+    // failure, and nothing on the page changes until that is known.
+    if (!res.ok || typeof out.id !== 'string') throw new Error(out.error || 'Something went wrong. Please try again.');
     submitted = true;
     try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* nothing to clear */ }
     form.hidden = true;
@@ -324,7 +329,7 @@ form.addEventListener('submit', async (e) => {
   } catch (err) {
     setFormError(err.message);
   } finally {
-    btn.disabled = false; btn.textContent = 'Send report';
+    btn.disabled = false; btn.textContent = step === steps.length - 1 ? 'Send report' : 'Continue';
   }
 });
 

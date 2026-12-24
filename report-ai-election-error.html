@@ -250,7 +250,7 @@
   <div class="narrow">
     <p class="help"><strong>Need the right answer now?</strong> Check <a href="https://www.vote.gov/" rel="noopener">vote.gov</a> or your local elections office. This site collects reports. It is not an official election resource.</p>
 
-    <form id="report" novalidate aria-describedby="progress-label" data-source="first_hand">
+    <form id="report" method="post" novalidate onsubmit="return false" aria-describedby="progress-label" data-source="first_hand">
       <fieldset class="source" id="source-choice">
         <legend>Who saw the wrong answer?</legend>
         <label class="mode"><input type="radio" name="source" value="first_hand" checked>

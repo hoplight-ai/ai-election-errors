@@ -6,6 +6,7 @@
 //   npm run check:privacy     (exits 1 on any breach)
 import { list, get } from '@vercel/blob';
 import { groupNameOnly } from '../lib/schema.js';
+import { CONTACT_KEYS } from './export-csv.mjs';
 
 async function* all(prefix) {
   let cursor;
@@ -16,7 +17,7 @@ async function* all(prefix) {
   } while (cursor);
 }
 const bytes = async (p) => {
-  const r = await get(p, { access: 'private' });
+  const r = await get(p, { access: 'private' }).catch(() => null); // a failed read is reported, not fatal
   return r?.statusCode === 200 ? new Uint8Array(await new Response(r.stream).arrayBuffer()) : null;
 };
 
@@ -31,8 +32,20 @@ function webpHides(s) {
   }
   return false;
 }
+// A PNG is read block by block: the letters eXIf inside the picture data are not an eXIf block.
+function pngHides(s) {
+  if (!s.startsWith('\x89PNG')) return false;
+  let i = 8;
+  while (i + 8 <= s.length) {
+    if (s.slice(i + 4, i + 8) === 'eXIf') return true;
+    const n = s.charCodeAt(i) * 16777216 + s.charCodeAt(i + 1) * 65536 + s.charCodeAt(i + 2) * 256 + s.charCodeAt(i + 3);
+    i += 12 + n;
+  }
+  // Blocks that do not add up to the file cannot be trusted to show where each one starts: search it whole.
+  return i !== s.length && s.includes('eXIf');
+}
 const hidesData = (s) => /Exif\0\0|http:\/\/ns\.adobe\.com\/xap\/1\.0\/|XML:com\.adobe\.xmp|Raw profile type (exif|xmp|APP1)/.test(s)
-  || (s.startsWith('\x89PNG') && s.includes('eXIf')) || webpHides(s);
+  || pngHides(s) || webpHides(s);
 const contactMarks = (s) => (s.match(/[\p{Nd}@]/gu) || []).length;
 
 const breaches = [];
@@ -42,9 +55,12 @@ for await (const b of all('reports/')) {
   const raw = await bytes(b.pathname);
   if (!raw) { breaches.push(`${b.pathname}: could not be read, so not checked`); continue; }
   const text = new TextDecoder().decode(raw);
-  const r = JSON.parse(text);
-  if (/[^@\s"]+@[^@\s"]+\.[a-z]{2,}/i.test(text)) breaches.push(`${b.pathname}: contains an email address`);
-  if (['contact_name', 'contact_email', 'contact_phone', 'name', 'email', 'phone'].some((k) => r[k])) breaches.push(`${b.pathname}: carries a contact field`);
+  let r = null;
+  try { r = JSON.parse(text); } catch { /* cut short or empty */ }
+  if (!r || typeof r !== 'object' || Array.isArray(r)) { breaches.push(`${b.pathname}: is not a report record, so not checked`); continue; }
+  // One character before the @ is enough to tell, and keeps a long unbroken answer from stalling the check.
+  if (/[^@\s"]@[^@\s"]+\.[a-z]{2,}/i.test(text)) breaches.push(`${b.pathname}: contains an email address`);
+  if (CONTACT_KEYS.some((k) => r[k])) breaches.push(`${b.pathname}: carries a contact field`);
   if (r.passed_on_org && contactMarks(groupNameOnly(r.passed_on_org)) < contactMarks(r.passed_on_org)) breaches.push(`${b.pathname}: group name carries contact details`);
   if (r.reporting_mode === 'anonymous' && (r.reporter_zip || r.network_location?.city || r.user_agent)) {
     breaches.push(`${b.pathname}: anonymous report carries ZIP, city or browser string`);

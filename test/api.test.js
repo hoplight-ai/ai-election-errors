@@ -198,3 +198,24 @@ test('the upload function only issues tokens for attachment paths', async () => 
   assert.equal((await ask(`attachments/${uuid()}/a.png`)).status, 200);
   assert.equal((await ask('contacts/a.json')).status, 400);
 });
+
+test('a resend that fails while the store is in trouble keeps the contact details already on file', async () => {
+  const id = uuid();
+  assert.equal((await post({ ...withContact, draft_id: id })).status, 200);
+  // The report cannot be written, and the store stops answering reads once the resend is under way.
+  store.state.failWrites = 'reports/';
+  store.files.set = function set(k, v) { if (k.startsWith('contacts/')) store.state.failReads = true; return Map.prototype.set.call(this, k, v); };
+  try {
+    assert.equal((await post({ ...withContact, draft_id: id })).status, 500);
+  } finally { delete store.files.set; }
+  assert.equal(reports(id)[0].has_contact, true);
+  assert.equal(contact(id)?.email, 'pat@example.org', 'the filed report says it has a contact, and the contact file is gone');
+});
+
+test('the upload function issues no token for a path that is not text', async () => {
+  const ask = (pathname) => post({ type: 'blob.generate-client-token', payload: { pathname, clientPayload: null, multipart: false } }, upload);
+  const path = `attachments/${uuid()}/a.png`;
+  assert.equal((await ask([path])).status, 400);
+  assert.equal((await ask([[path]])).status, 400);
+  assert.equal((await ask(path)).status, 200);
+});

@@ -14,12 +14,18 @@ export const COLUMNS = [
 ];
 
 // Anyone can type into the form, so a cell that starts with =, +, - or @ (or a tab or return, which some
-// spreadsheets skip before reading a formula) gets a leading apostrophe and opens as plain text.
+// spreadsheets skip before reading a formula) gets a leading apostrophe and opens as plain text. A NUL
+// is taken out first: LibreOffice drops it on opening, so a formula behind one would start the cell.
+// A cell holding a semicolon or a tab is quoted like one holding a comma, because a spreadsheet's import
+// offers all three as separators and would split the cell, moving every later column along.
 export const csvCell = (v) => {
-  let s = v == null ? '' : Array.isArray(v) ? v.join('; ') : String(v);
+  let s = (v == null ? '' : Array.isArray(v) ? v.join('; ') : String(v)).replace(/\0/g, '');
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  return /[",;\t\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
+
+// The form's first day kept these inside the report itself. They never go out with the reports.
+export const CONTACT_KEYS = ['contact_name', 'contact_email', 'contact_phone', 'name', 'email', 'phone'];
 
 export const toCsv = (rows) => [COLUMNS.join(',')].concat(rows.map((r) => COLUMNS.map((c) => csvCell(
   c === 'net_country' ? r.network_location?.country
