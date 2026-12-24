@@ -6,7 +6,7 @@
     "node": "24.x"
   },
   "scripts": {
-    "build:client": "esbuild vendor-src/blob-client-entry.js --bundle --format=esm --minify --platform=browser --outfile=vendor/blob-client.js",
+    "build:client": "esbuild vendor-src/blob-client-entry.js --bundle --format=esm --minify --platform=browser --define:process.env.VERCEL_BLOB_RETRIES=\\\"2\\\" --outfile=vendor/blob-client.js",
     "icons": "node scripts/make-icons.mjs",
     "test": "node --test test/*.test.js",
     "test:crawler": "node scripts/crawler-test.mjs",

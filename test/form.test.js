@@ -193,3 +193,105 @@ test('today can be picked where the date is ahead of UTC', async (t) => {
   await f.page.waitForFunction(() => document.querySelector('#occurred_on').max);
   assert.equal(await f.page.getAttribute('#occurred_on', 'max'), want.format(new Date('2026-10-28T22:00:00Z')));
 });
+
+const reportAnswers = (page, answer) => page.route('**/api/report', answer);
+
+test('a file the store keeps refusing is marked as not uploaded within a minute, and the form moves on', async (t) => {
+  const f = await open(t); if (!f) return;
+  let tries = 0;
+  await f.page.route('**/api/blob/**', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fallback();
+    tries += 1;
+    return route.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, body: 'down' });
+  });
+  await f.page.clock.install();
+  await drop(f.page, 'photo.jpg', 'image/jpeg');
+  // A minute on the page's clock, in steps, so each wait between tries can run out.
+  for (let i = 0; i < 30; i += 1) { await f.page.clock.runFor(2000); await f.page.waitForTimeout(40); }
+  assert.equal(await f.page.locator('#file-list .st').textContent(), 'Didn’t upload', `still waiting after a minute and ${tries} tries`);
+  await f.page.fill('#prompt', 'When do I vote?');
+  await f.page.fill('#response', 'Never.');
+  await f.page.click('#next');
+  assert.equal(await f.page.textContent('#progress-label'), 'Step 2 of 4');
+});
+
+test('pressing Continue when the form\'s script has not run keeps what was typed out of the address', async (t) => {
+  if (!browser) { t.skip(noBrowser); return; }
+  const context = await browser.newContext();
+  t.after(() => context.close());
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  await page.route('**/*', (route) => {
+    const url = new URL(route.request().url());
+    return url.origin === origin && !url.pathname.endsWith('/report-form.js') ? route.continue() : route.abort();
+  });
+  await page.goto(`${origin}/ai-election-errors`);
+  await page.fill('#prompt', 'my private question');
+  await page.click('#next');
+  await page.waitForTimeout(300);
+  assert.ok(!page.url().includes('private'), page.url());
+  assert.equal(await page.inputValue('#prompt'), 'my private question');
+});
+
+test('an answer that is not the server\'s own is treated as a failure: the form and the draft stay', async (t) => {
+  const f = await open(t); if (!f) return;
+  await reportAnswers(f.page, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<html>a page</html>' }));
+  await toLastStep(f.page);
+  await f.page.click('#next');
+  await f.page.waitForFunction(() => document.querySelector('#next').textContent === 'Send report' && !document.querySelector('#next').disabled);
+  assert.equal(await f.page.isVisible('#report'), true, 'the form is gone');
+  assert.equal(await f.page.isVisible('#thanks'), false);
+  assert.notEqual(await f.page.textContent('#form-error'), '');
+  assert.ok(await f.page.evaluate(() => sessionStorage.getItem('aee-draft-v1')), 'the draft was wiped');
+});
+
+test('a picture pasted on a later step, where no file list shows, is not uploaded', async (t) => {
+  const f = await open(t); if (!f) return;
+  await f.page.fill('#prompt', 'When do I vote?');
+  await f.page.fill('#response', 'Never.');
+  await f.page.click('#next');
+  await f.page.evaluate(() => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(['x'], 'image.png', { type: 'image/png' }));
+    document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await f.page.waitForTimeout(300);
+  assert.equal(f.sent.tokens.length, 0);
+  assert.equal(await f.page.locator('#file-list li').count(), 0);
+});
+
+test('an AI name and a group name typed and then switched away from are not sent', async (t) => {
+  const f = await open(t); if (!f) return;
+  await f.page.check('input[name="source"][value="passed_on"]');
+  await f.page.fill('#passed_on_org', 'Smalltown Voter Line');
+  await f.page.check('input[name="source"][value="first_hand"]');
+  await f.page.fill('#prompt', 'When do I vote?');
+  await f.page.fill('#response', 'Never.');
+  await f.page.click('#next');
+  await f.page.click('.chip >> nth=0');
+  await f.page.click('#next');
+  await f.page.selectOption('#product', 'Other');
+  await f.page.fill('#product_other', 'BotX');
+  await f.page.selectOption('#product', 'Claude');
+  await f.page.selectOption('#surface', 'website');
+  await f.page.fill('#occurred_on', '2026-10-01');
+  await f.page.click('#next');
+  await f.page.check('#affirm_real');
+  await f.page.click('#next');
+  await f.page.waitForSelector('#thanks:not([hidden])');
+  assert.ok(!/BotX|Smalltown/.test(JSON.stringify(f.sent.reports[0])), JSON.stringify(f.sent.reports[0]));
+});
+
+test('a send that cannot reach the server says so in plain words, and the button says what it will do', async (t) => {
+  const f = await open(t); if (!f) return;
+  let fail;
+  const held = new Promise((r) => { fail = r; });
+  await reportAnswers(f.page, async (route) => { await held; return route.abort(); });
+  await toLastStep(f.page);
+  await f.page.click('#next');
+  await f.page.click('#back');
+  fail();
+  await f.page.waitForFunction(() => !document.querySelector('#next').disabled);
+  assert.equal(await f.page.textContent('#next'), 'Continue');
+  assert.match(await f.page.textContent('#form-error'), /could not reach/i);
+});
