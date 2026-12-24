@@ -6,12 +6,13 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { toCsv } from './export-csv.mjs';
 
 const rows = [];
+const unread = []; // listed in storage but not readable: named at the end, never dropped in silence
 let cursor;
 do {
   const page = await list({ prefix: 'reports/', cursor, limit: 1000 });
   for (const b of page.blobs) {
     const res = await get(b.pathname, { access: 'private' });
-    if (res?.statusCode !== 200) continue;
+    if (res?.statusCode !== 200) { unread.push(b.pathname); continue; }
     rows.push(JSON.parse(await new Response(res.stream).text()));
   }
   cursor = page.hasMore ? page.cursor : undefined;
@@ -33,10 +34,17 @@ if (process.argv.includes('--with-contacts')) {
     const page = await list({ prefix: 'contacts/', cursor: c, limit: 1000 });
     for (const b of page.blobs) {
       const res = await get(b.pathname, { access: 'private' });
-      if (res?.statusCode === 200) contacts.push(JSON.parse(await new Response(res.stream).text()));
+      if (res?.statusCode !== 200) { unread.push(b.pathname); continue; }
+      contacts.push(JSON.parse(await new Response(res.stream).text()));
     }
     c = page.hasMore ? page.cursor : undefined;
   } while (c);
   writeFileSync(`exports/contacts-${stamp}.jsonl`, contacts.map((x) => JSON.stringify(x)).join('\n') + '\n');
   console.log(`${contacts.length} contact records -> exports/contacts-${stamp}.jsonl`);
+}
+
+if (unread.length) {
+  console.error(`INCOMPLETE: ${unread.length} could not be read and are missing from the export:`);
+  for (const p of unread) console.error(`  ${p}`);
+  process.exitCode = 1;
 }

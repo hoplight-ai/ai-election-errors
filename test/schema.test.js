@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { validateReport } from '../lib/schema.js';
 
 const ID = '3f1c2b4a-5d6e-4f70-8a9b-0c1d2e3f4a5b';
@@ -141,4 +142,92 @@ test('a first-hand report keeps its own wording', () => {
   const { errors } = validateReport({ ...good, prompt: '', response: '', surface: '' });
   assert.ok(errors.includes('Add a screenshot, or paste what you asked.'));
   assert.ok(errors.includes('Pick where you were using it.'));
+});
+
+test('the group name filter sees through the ways a pasted number is written', () => {
+  const org = (v) => validateReport({ ...passedOn, passed_on_org: v }).report.passed_on_org;
+  for (const typed of [
+    'Org \u202a+1 (555) 010-1234\u202c', 'Org 555\u200b010\u200b1234', 'Org 555\u00ad010\u00ad1234', 'Org \u202a555\u202c \u202a010\u202c-\u202a1234\u202c',
+    'Org 555•010•1234', 'Org 555·010·1234', 'Org 555_010_1234', 'Org 555,010,1234', 'Org 555|010|1234', 'Org 555 [010] 1234',
+    'Org ٥٥٥-٠١٠-١٢٣٤', 'Org ۵۵۵۰۱۰۱۲۳۴', 'Org pat  @  example.org', 'Org pat\t @ example.org',
+    `Org${' '.repeat(1988)}555-010-1234`,
+  ]) assert.equal(org(typed), 'Org', JSON.stringify(typed));
+  for (const name of ['SEIU Local 1199', '866-OUR-VOTE', 'Wards 1, 2, 3, 4, 5, 6, 7', 'می\u200cخواهم votes', 'Línea de Ayuda 2026']) assert.equal(org(name), name);
+  assert.equal(org('SEIU Local 1199 555-010-1234'), 'SEIU Local 1199');
+});
+
+const reach = { ...good, reporting_mode: 'contact', ok_to_follow_up: true };
+
+test('text with no phone number in it does not count as a way to reach someone', () => {
+  for (const contact_phone of ['pat@example.org', 'n/a.', '+()-']) {
+    const { fieldErrors, contact } = validateReport({ ...reach, contact_phone });
+    assert.ok(fieldErrors.contact_email, contact_phone);
+    assert.equal(contact.phone, '');
+  }
+  assert.deepEqual(validateReport({ ...reach, contact_phone: '(555) 010-1234' }).errors, []);
+  assert.deepEqual(validateReport({ ...reach, contact_phone: '555-0101' }).errors, []);
+});
+
+test('a mistyped email is pointed out, not dropped, even with a phone', () => {
+  const { fieldErrors } = validateReport({ ...reach, contact_phone: '(555) 010-1234', contact_email: 'pat@example' });
+  assert.ok(fieldErrors.contact_email);
+});
+
+test('a share link is kept however it was pasted', () => {
+  const link = (share_link) => validateReport({ ...good, share_link }).report;
+  assert.equal(link(' https://chatgpt.com/share/x\n').share_link, 'https://chatgpt.com/share/x');
+  assert.equal(link('HTTPS://chatgpt.com/share/x').evidence_level, 'A');
+  assert.equal(link('chatgpt.com/share/x').share_link, 'https://chatgpt.com/share/x');
+  for (const bad of ['pat@example.org', 'pat@example.org/x', 'example.org', 'javascript:alert(1)', 'none', 'n/a', 'see screenshot']) assert.equal(link(bad).share_link, '', bad);
+});
+
+test('dates and times that do not exist are refused', () => {
+  for (const occurred_on of ['2026-02-30', '2026-13-45', '0026-11-03', '9999-01-01', ['2026-09-20']]) {
+    assert.ok(validateReport({ ...good, occurred_on }).fieldErrors.occurred_on, String(occurred_on));
+  }
+  assert.equal(validateReport({ ...good, occurred_time: '99:99' }).report.occurred_time, '');
+  assert.equal(validateReport({ ...good, occurred_time: '23:59' }).report.occurred_time, '23:59');
+});
+
+test('lists and objects sent where text belongs are dropped, never stored or crashed on', () => {
+  const odd = { toString: null };
+  assert.equal(typeof validateReport({ ...good, draft_id: [ID] }).report.id, 'string');
+  for (const field of ['draft_id', 'occurred_on', 'occurred_time', 'share_link', 'contact_email', 'reporter_zip']) {
+    assert.doesNotThrow(() => validateReport({ ...reach, [field]: odd }), field);
+  }
+  assert.equal(validateReport({ ...reach, reporter_zip: ['19103'] }).report.reporter_zip, '');
+});
+
+test('attachment entries must be plain, bounded and inside this report', () => {
+  const url = `https://abc.private.blob.vercel-storage.com/attachments/${ID}/a.png`;
+  const pathname = `attachments/${ID}/a.png`;
+  const kept = (a) => validateReport({ ...good, attachments: [a] }).report.attachments.length;
+  assert.equal(kept({ url, pathname }), 1);
+  assert.equal(kept({ url, pathname: `attachments/${ID}/photo..png` }), 1);
+  assert.equal(kept({ url, pathname: `attachments/${ID}/..` }), 0);
+  assert.equal(kept({ url: url + 'x'.repeat(100000), pathname }), 0);
+  assert.equal(kept({ url: url + '\n<b>', pathname }), 0);
+  assert.equal(kept({ url: [url], pathname }), 0);
+  assert.equal(kept({ url, pathname: `attachments/${ID}/../../contacts/z` }), 0);
+  assert.doesNotThrow(() => kept({ url, pathname: { toString: null } }));
+});
+
+test('a hidden bad email never blocks an anonymous report', () => {
+  assert.deepEqual(validateReport({ ...good, contact_email: 'pat@example' }).errors, []);
+});
+
+test('the name a file had on the person\'s device is not stored', () => {
+  const { report } = validateReport({ ...good, attachments: [{ url: `https://abc.private.blob.vercel-storage.com/attachments/${ID}/file-x.png`, pathname: `attachments/${ID}/file-x.png`, name: 'Pat Sample 555-010-1234.png' }] });
+  assert.equal(report.attachments[0].name, 'file-x.png');
+});
+
+test('digits with an empty bracket between them are still one number', () => {
+  assert.equal(validateReport({ ...passedOn, passed_on_org: 'Org 555[]0101234' }).report.passed_on_org, 'Org');
+});
+
+// Safari before 16.4 cannot read a lookbehind, and one anywhere in these files stops the whole form.
+test('the files the browser loads use no lookbehind', () => {
+  for (const f of ['lib/schema.js', 'report-form.js', 'vendor/blob-client.js']) {
+    assert.ok(!/\(\?<[!=]/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')), f);
+  }
 });

@@ -32,6 +32,7 @@ export async function POST(request) {
     });
     return Response.json(result);
   } catch (err) {
-    return Response.json({ error: String(err?.message || err) }, { status: 400 });
+    console.error('upload token refused', err);
+    return Response.json({ error: 'Bad request' }, { status: 400 });
   }
 }
