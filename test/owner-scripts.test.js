@@ -77,3 +77,13 @@ for (const [name, file, data] of [
     assert.match(text, /BREACH/);
   });
 }
+
+// The Vercel CLI uploads the whole folder and does not read .gitignore, and with no framework every
+// uploaded file is served. So the folder the export writes into has to be named in .vercelignore.
+test('a deploy made from the owner\'s folder leaves the exports and env files behind', () => {
+  const dir = /mkdirSync\('([^']+)'/.exec(readFileSync(at('../scripts/export-reports.mjs'), 'utf8'))[1];
+  let lines = [];
+  try { lines = readFileSync(at('../.vercelignore'), 'utf8').split('\n').map((l) => l.trim()); } catch { /* no file: nothing is held back */ }
+  assert.ok([dir, `/${dir}`, `${dir}/`, `/${dir}/`].some((l) => lines.includes(l)), `.vercelignore does not hold back ${dir}/`);
+  assert.ok(lines.includes('.env*'), '.vercelignore does not hold back .env files');
+});
