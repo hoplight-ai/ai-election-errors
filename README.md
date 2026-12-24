@@ -32,6 +32,8 @@ real-world, in-the-wild instances for regulators, press and researchers.
   A resend within the hour replaces the first copy; after that a filed report is never changed.
 - **Evidence level** (`lib/schema.js`, `evidenceLevel`): A share link, B screenshot plus a
   reachable reporter, C anonymous screenshot, D pasted text only.
-- **Spam:** a hidden honeypot field and a minimum fill time.
+- **Spam:** a hidden honeypot field, a minimum fill time, and a daily limit on files per connection
+  (`DAILY_FILES` in `api/upload.js`; counted under `limits/` in storage, by a one-way mark that changes
+  daily). Reports themselves are not limited.
 - **Checks:** `npm test`; CI in `.github/workflows/ci.yml`. `npm run icons` re-renders the icons
   and preview card.
