@@ -22,11 +22,14 @@ real-world, in-the-wild instances for regulators, press and researchers.
   Change a field there and bump `schema_version` in `api/report.js`.
 - **Privacy:** reporters choose anonymous (the default) or contact. Anonymous keeps no contact
   details, ZIP, city or browser string, and its spam fingerprint (salted IP hash,
-  `REPORTER_HASH_SALT`) rotates daily so reports cannot be linked across days. Contact details are
+  `REPORTER_HASH_SALT`; none is stored if that is unset) rotates daily so reports cannot be linked
+  across days. Contact details are
   filed apart from the report under `contacts/<id>.json` and only leave storage with
   `npm run export -- --with-contacts`. The raw IP is never stored. Images are redrawn in the
   browser before upload, which strips GPS and camera data; an image the browser cannot redraw is
-  refused rather than uploaded raw.
+  refused rather than uploaded raw. PDFs and videos are uploaded as they are, hidden data included. A
+  file's own name is never stored. When a report is filed, files the person removed from it are deleted.
+  A resend within the hour replaces the first copy; after that a filed report is never changed.
 - **Evidence level** (`lib/schema.js`, `evidenceLevel`): A share link, B screenshot plus a
   reachable reporter, C anonymous screenshot, D pasted text only.
 - **Spam:** a hidden honeypot field and a minimum fill time.

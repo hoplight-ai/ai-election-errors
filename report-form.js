@@ -11,7 +11,6 @@ const steps = [...form.querySelectorAll('fieldset.step')];
 const DRAFT_KEY = 'aee-draft-v1';
 const MAX_FILES = 10;
 const MAX_BYTES = 50 * 1024 * 1024;
-const startedAt = Date.now();
 let step = 0;
 let submitted = false;
 
@@ -30,7 +29,8 @@ for (const seg of document.querySelectorAll('.seg')) {
   seg.innerHTML = [['yes', 'Yes'], ['no', 'No'], ['unsure', 'Not sure']]
     .map(([v, t]) => `<label class="pill"><input type="radio" name="${n}" value="${v}">${t}</label>`).join('');
 }
-$('occurred_on').max = new Date().toISOString().slice(0, 10);
+const now = new Date(); // the person's own date, not UTC's
+$('occurred_on').max = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 $('product').addEventListener('change', () => { $('product-other-wrap').hidden = $('product').value !== 'Other'; });
 const mode = () => form.querySelector('input[name="reporting_mode"]:checked')?.value || 'anonymous';
 const syncMode = () => { $('contact-fields').hidden = mode() !== 'contact'; };
@@ -56,6 +56,8 @@ $('pass-on-link').addEventListener('click', (e) => {
 let draft = {};
 try { draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || '{}'); } catch { draft = {}; }
 const draftId = draft.id || crypto.randomUUID();
+// Time on the form carries over a reload, and does not move when the device's clock is changed.
+const elapsed = () => Math.round((Number.isFinite(draft.elapsed) ? draft.elapsed : 0) + performance.now());
 const attachments = new Map(); // key -> { name, status, blob, preview, original }
 for (const a of draft.attachments || []) attachments.set(crypto.randomUUID(), { name: a.name, type: a.type, size: a.size, status: 'done', blob: a.blob });
 
@@ -88,7 +90,7 @@ function collect() {
 
 function uploaded() {
   return [...attachments.values()].filter((a) => a.status === 'done').map((a) => ({
-    url: a.blob.url, pathname: a.blob.pathname, name: a.name, type: a.type, size: a.size,
+    url: a.blob.url, pathname: a.blob.pathname, type: a.type, size: a.size,
   }));
 }
 
@@ -96,7 +98,7 @@ function save() {
   if (submitted) return;
   try {
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify({
-      id: draftId, step, fields: collect(),
+      id: draftId, step, elapsed: elapsed(), fields: collect(),
       attachments: [...attachments.values()].filter((a) => a.status === 'done')
         .map((a) => ({ name: a.name, type: a.type, size: a.size, blob: { url: a.blob.url, pathname: a.blob.pathname } })),
     }));
@@ -117,13 +119,17 @@ drop.addEventListener('dragleave', () => drop.classList.remove('over'));
 drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); });
 document.addEventListener('paste', (e) => {
   const files = [...(e.clipboardData?.files || [])];
-  if (files.length) { e.preventDefault(); addFiles(files); }
+  if (!files.length || submitted) return;
+  // Text copied from a spreadsheet or document can carry a picture of itself: keep the text.
+  // (A copied file brings only its own name as text, and is added.)
+  const text = e.clipboardData.getData('text/plain').trim();
+  if (text && !files.some((f) => text.includes(f.name)) && e.target.closest?.('input, textarea')) return;
+  e.preventDefault();
+  addFiles(files);
 });
 
-function safeName(name) {
-  const cleaned = name.normalize('NFKD').replace(/[^\w.\- ]+/g, '_').replace(/_+/g, '_').trim();
-  return (cleaned || 'file').slice(-100);
-}
+// The stored name says only what kind of file it is: the file's own name can carry a person's name.
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'text/plain': 'txt' };
 
 // Redraws an image on a blank canvas, which drops everything hidden in the file: GPS location,
 // camera, time stamps, editing history. Returns null if this browser cannot read the image.
@@ -143,13 +149,16 @@ async function cleanImage(file) {
     return null;
   }
 }
-const isImage = (f) => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name);
+// Some photos arrive with no type or a wrong one, so anything not named as a PDF, video or text file is
+// treated as an image: redrawn, or refused if it cannot be.
+const OTHER_FILE = { 'application/pdf': /\.pdf$/i, 'video/mp4': /\.(mp4|m4v)$/i, 'video/quicktime': /\.(mov|qt)$/i, 'video/webm': /\.webm$/i, 'text/plain': /\.(txt|text|log|md)$/i };
+const otherType = (f) => (OTHER_FILE[f.type] ? f.type : f.type.startsWith('image/') ? '' : Object.keys(OTHER_FILE).find((t) => OTHER_FILE[t].test(f.name)) || '');
 
 function addFiles(files) {
   for (const original of files) {
     if (attachments.size >= MAX_FILES) { setFormError('You can add up to 10 files.'); break; }
     const key = crypto.randomUUID();
-    const entry = { name: original.name, type: original.type, size: original.size, status: 'uploading', original };
+    const entry = { name: original.name, type: original.type, size: original.size, status: 'uploading', original, stop: new AbortController() };
     attachments.set(key, entry);
     if (original.size > MAX_BYTES) { entry.status = 'too-big'; render(); continue; }
     send(entry);
@@ -161,15 +170,18 @@ async function send(entry) {
   entry.status = 'uploading';
   render();
   try {
-    const file = isImage(entry.original) ? await cleanImage(entry.original) : entry.original;
+    const type = otherType(entry.original);
+    const file = type ? entry.original : await cleanImage(entry.original);
+    if (entry.stop.signal.aborted) return;
     if (!file) { entry.status = 'unreadable'; return; }
     if (file.type.startsWith('image/')) entry.preview = URL.createObjectURL(file);
-    entry.name = file.name; entry.type = file.type; entry.size = file.size;
-    entry.blob = await upload(`attachments/${draftId}/${safeName(file.name)}`, file, {
-      access: 'private', handleUploadUrl: '/ai-election-errors/api/upload', contentType: file.type || undefined,
+    entry.name = file.name; entry.type = type || file.type; entry.size = file.size;
+    entry.blob = await upload(`attachments/${draftId}/file.${EXT[entry.type]}`, file, {
+      access: 'private', handleUploadUrl: '/ai-election-errors/api/upload', contentType: entry.type, abortSignal: entry.stop.signal,
     });
     entry.status = 'done';
   } catch (err) {
+    if (entry.stop.signal.aborted) return;
     console.error(err);
     entry.status = 'failed';
   } finally {
@@ -204,7 +216,7 @@ function render() {
     const rm = document.createElement('button');
     rm.type = 'button'; rm.textContent = 'Remove';
     rm.setAttribute('aria-label', `Remove ${a.name}`);
-    rm.onclick = () => { attachments.delete(key); render(); save(); };
+    rm.onclick = () => { a.stop?.abort(); attachments.delete(key); render(); save(); };
     li.appendChild(rm);
     list.appendChild(li);
   }
@@ -219,10 +231,13 @@ const STEP_FIELDS = [
 ];
 
 function payload() {
+  const fields = collect();
+  // Typed, then switched to anonymous: these stay in the browser.
+  if (mode() !== 'contact') for (const n of ['contact_email', 'contact_phone', 'contact_name', 'reporter_zip']) delete fields[n];
   return {
-    ...collect(),
+    ...fields,
     draft_id: draftId,
-    elapsed_ms: Date.now() - startedAt,
+    elapsed_ms: elapsed(),
     website: $('website').value,
     attachments: uploaded(),
   };
