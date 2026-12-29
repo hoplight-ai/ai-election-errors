@@ -106,7 +106,7 @@ test('the name of a file stays on the device; the person still sees it', async (
   await drop(f.page, 'Pat Sample.jpg', 'image/jpeg');
   await settled(f.page);
   assert.equal(await f.page.textContent('#file-list .nm'), 'Pat Sample.jpg');
-  assert.match(f.sent.uploads[0].pathname, /^attachments\/[0-9a-f-]{36}\/file\.jpg$/);
+  assert.match(f.sent.uploads[0].pathname, /^attachments\/[0-9a-f-]{36}\/file-[0-9a-f-]{36}\.jpg$/);
   await toLastStep(f.page);
   await f.page.click('#next');
   await f.page.waitForSelector('#thanks:not([hidden])');
@@ -119,7 +119,7 @@ for (const [name, type] of [['notes.pdf', ''], ['clip.mov', 'video/quicktime']])
     const f = await open(t); if (!f) return;
     await drop(f.page, name, type);
     await settled(f.page);
-    assert.match(f.sent.uploads[0].pathname, new RegExp(`/file\\.${name.split('.')[1]}$`));
+    assert.match(f.sent.uploads[0].pathname, new RegExp(`/file-[0-9a-f-]{36}\\.${name.split('.')[1]}$`));
   });
 }
 
