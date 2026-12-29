@@ -8,7 +8,7 @@ const { MockAgent, getGlobalDispatcher, setGlobalDispatcher } = createRequire(cr
 
 export async function fakeStore() {
   const files = new Map();
-  const state = { failWrites: '', failReads: false, failLists: false, storeThenFail: '', unreadable: new Set() };
+  const state = { failWrites: '', failReads: false, failLists: false, storeThenFail: '', unreadable: new Set(), broken: new Set() };
   const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', (d) => { body += d; }).on('end', () => {
@@ -51,6 +51,7 @@ export async function fakeStore() {
     if (typeof state.failReads === 'number' && state.failReads > 0) { state.failReads -= 1; return { statusCode: 500, data: 'down' }; }
     if (state.failReads === true) return { statusCode: 500, data: 'down' };
     const p = decodeURIComponent(path.split('?')[0].slice(1));
+    if (state.broken.has(p)) return { statusCode: 500, data: 'down' };
     if (!files.has(p) || state.unreadable.has(p)) return { statusCode: 404, data: '' };
     return { statusCode: 200, data: files.get(p) };
   }).persist();

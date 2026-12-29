@@ -126,6 +126,10 @@ await check('the matcher keeps assets, api routes and Vercel\'s own files from r
     '/api/signal', '/_vercel/insights/script.js', '/.well-known/security.txt']) {
     assert.equal(runs(p), false, p);
   }
+  // The form sends reports and asks for upload permission under the other site's prefix, where nothing
+  // is ever counted (SKIP_PREFIXES): the middleware has no business on those requests either.
+  for (const p of ['/' + SITE, '/' + SITE + '/', '/' + SITE + '/api/report', '/' + SITE + '/api/upload']) assert.equal(runs(p), false, p);
+  assert.equal(runs('/' + SITE + '-other'), true);
 });
 
 await check('a crawler on a page of the public host makes one row, path without query', () => {

@@ -13,13 +13,15 @@
 //
 // The matcher keeps the middleware from running at all for assets, images, scripts, styles, fonts,
 // data files, robots.txt, sitemap.xml, /api routes and Vercel's own files: it runs only for a path
-// whose last part has no extension or ends .html or .htm. Gate: npm run test:crawler.
+// whose last part has no extension or ends .html or .htm. It also stays off everything under
+// /ai-election-errors, the prefix hoplight.ai serves this site under: the form sends its reports and
+// uploads there, and nothing under it is ever counted here (SKIP_PREFIXES). Gate: npm run test:crawler.
 import { crawlerRow, countCrawler } from './lib/crawler.mjs';
 
 // The edge runtime, named, as In My Backyard's gate does: a project made in 2026-12 ran an unnamed
 // middleware on Node, where Vercel's loader refused this file's ESM import (ERR_REQUIRE_ESM).
 export const config = {
-  matcher: ['/((?!_vercel/|api/|\\.well-known/)(?!.*\\.(?!html?$)[^/.]*$).*)'],
+  matcher: ['/((?!_vercel/|api/|\\.well-known/|ai-election-errors(?:/|$))(?!.*\\.(?!html?$)[^/.]*$).*)'],
   runtime: 'edge',
 };
 

@@ -79,7 +79,8 @@ export async function POST(request) {
       const stands = saved?.report.reporting_mode === report.reporting_mode
         && (!filed || JSON.stringify(saved.report) === JSON.stringify(report));
       if (!stands) {
-        if (contact && !saved?.report.has_contact) await del(contactPath);
+        // When the store could not be read back, the copy on file before this send is what still stands.
+        if (contact && !(saved ?? filed)?.report.has_contact) await del(contactPath);
         throw err;
       }
     }
