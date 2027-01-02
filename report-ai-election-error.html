@@ -37,7 +37,7 @@
     --ink-2: #464b56;
     --ink-3: #5b6070;
     --line: #dedad0;
-    --control: #bdb7a9;
+    --control: #8a8475; /* borders of fields and buttons: 3.7:1 on white, 3.1:1 on --paper-2 */
     --mark: #ffd84d;
     --focus: #1f5fd6;
     --bad: #b3261e;
@@ -216,6 +216,9 @@
     .masthead nav a { margin-left: 12px; font-size: 14px; }
     .masthead nav a.hide-sm { display: none; }
     .lede { font-size: 18px; }
+  }
+  @media (max-width: 359px) {
+    .brand .tagline { display: none; }
   }
 </style>
 </head>

@@ -319,3 +319,25 @@ test('a send that cannot reach the server says so in plain words, and the button
   assert.equal(await f.page.textContent('#next'), 'Continue');
   assert.match(await f.page.textContent('#form-error'), /could not reach/i);
 });
+
+// Hallmark's page checker found both of these on the live page, 2027-01-01.
+test('the page never scrolls sideways, down to the smallest phone', async (t) => {
+  for (const width of [320, 340, 360, 390]) {
+    const f = await open(t, { viewport: { width, height: 700 } }); if (!f) return;
+    const wide = await f.page.evaluate(() => document.documentElement.scrollWidth);
+    assert.ok(wide <= width, `${width} px phone: the page is ${wide} px wide`);
+  }
+});
+
+test('the border of every box a person types in shows against the page: 3:1 or better', async (t) => {
+  const f = await open(t); if (!f) return;
+  const faint = await f.page.evaluate(() => {
+    const rgb = (c) => c.match(/[\d.]+/g).map(Number);
+    const lum = (c) => { const [r, g, b] = rgb(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const ratio = (a, b) => { const [lo, hi] = [lum(a), lum(b)].sort((x, y) => x - y); return (hi + 0.05) / (lo + 0.05); };
+    const behind = (e) => { for (let p = e.parentElement; p; p = p.parentElement) { const c = getComputedStyle(p).backgroundColor; if (rgb(c)[3] !== 0) return c; } return 'rgb(255, 255, 255)'; };
+    return [...document.querySelectorAll('textarea, select, input:not([type=radio], [type=checkbox], [type=file], [type=hidden])')]
+      .map((e) => [e.name, ratio(getComputedStyle(e).borderTopColor, behind(e))]).filter(([, r]) => r < 3).map(([n, r]) => `${n} ${r.toFixed(2)}:1`);
+  });
+  assert.deepEqual(faint, []);
+});
